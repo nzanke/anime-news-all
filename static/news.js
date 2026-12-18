@@ -13,6 +13,11 @@
   // RSS の分類（大カテゴリ）の印
   ['エンタメ:エ', '訃報・人事:訃', '社会:社', '経済:経', 'IT:IT', '国際:国', '中国・韓国:中韓', '政治:政', '地方・地域:地', 'サイエンス:科', 'スポーツ:ス', 'その他:他'].forEach(function (x) { x = x.split(':'); AB[x[0]] = x[1]; });
   var WD = '日月火水木金土';
+  // ×で非表示にした記事（このブラウザに記録。キーは記事のリンク）
+  var HID = (function () { try { return JSON.parse(localStorage.getItem('ans_hide') || '{}'); } catch (x) { return {}; } })(), showHid = false;
+  function saveHid() { try { localStorage.setItem('ans_hide', JSON.stringify(HID)); } catch (x) {} }
+  function urls(e) { return [e.u].concat((e._f || []).map(function (f) { return f.u; })); }
+  function isHid(e) { return !!HID[e.u]; }
   function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function norm(s) { return String(s || '').normalize('NFKC').toLowerCase().replace(/[\s・!！?？:：~〜～\-－「」『』【】]/g, ''); }
   function hue(i) { return HUE[GI[i]] || 70; }
@@ -25,10 +30,11 @@
     var os = (e.o || []).concat([].concat.apply([], (e._f || []).map(function (f) { return [[f.s, f.u, f.t]].concat(f.o || []); })));
     var cnt = e._c || e.c;
     var more = os.length ? '<ul class="olist" hidden>' + os.map(function (o) { return '<li>' + fav(o[1], o[0]) + '<a href="' + esc(o[1]) + '" target="_blank" rel="noopener" title="' + esc(o[0]) + '">' + esc(o[2]) + '</a></li>'; }).join('') + '</ul>' : '';
-    return '<li class="ur"><span class="ud">' + dd + '</span>' + fav(e.u, e.s) +
+    return '<li class="ur' + (isHid(e) ? ' hid' : '') + '" data-u="' + esc(e.u) + '" data-us="' + esc(urls(e).join('\n')) + '"><span class="ud">' + dd + '</span>' + fav(e.u, e.s) +
       '<span class="sb"><span class="ln"><a class="un" href="' + esc(e.u) + '" target="_blank" rel="noopener" title="' + esc(e.t + '（' + e.s + '）') + '">' + esc(e.t) + '</a>' +
       '<span class="meta">' +   // 一覧に分野の札は出さない（2026-12-18）    // 作品名（キーワード）は表示しない（折り畳みと検索には使う。2026-12-18）
 
+      '<button type="button" class="hx" data-hx="' + (isHid(e) ? '0' : '1') + '" title="' + (isHid(e) ? '表示に戻す' : 'この記事を非表示にする') + '">' + (isHid(e) ? '↺' : '×') + '</button>' +
       (cnt ? '<button type="button" class="cn' + (cnt >= 4 ? ' hot' : '') + '" aria-expanded="false" title="同じ話題・同じ日の同じ作品の記事の数（押すと見出しを全部広げる）">' + cnt + '件</button>' : '') + '</span></span>' +
       more + '</span></li>';
   }
@@ -85,6 +91,9 @@
     var ps = Object.keys(picked);
     res = (grp && SUB[grp] && !ps.length) ? [] : ps.length ? inG.filter(function (e) { return ps.some(function (i) { return e.g.indexOf(i) >= 0; }); }) : inG;
     res = fold(res);
+    var nh = res.filter(isHid).length;
+    if (!showHid) res = res.filter(function (e) { return !isHid(e); });
+    $('hidbtn').hidden = !nh; $('hidbtn').textContent = showHid ? '隠した記事を戻す' : '隠した記事 ' + nh + '件を表示';
     if ($('old').checked) res = res.slice().reverse();
     if ($('big').checked) res = res.slice().sort(function (a, b) { return (b._c || b.c || 1) - (a._c || a.c || 1); });
     $('count').textContent = (grp && SUB[grp] && !ps.length) ? '小カテゴリを選ぶと記事が出ます' : res.length.toLocaleString() + ' 件 / 全 ' + (all.length - nq).toLocaleString() + ' 件' + (QZ ? '（隔離した記事を表示中）' : '');
@@ -142,6 +151,15 @@
     var i = b.getAttribute('data-i');
     if (picked[i]) { delete picked[i]; ex[i] = 1; } else if (ex[i]) delete ex[i]; else picked[i] = 1;   // 1回で絞り込み、2回で除外、3回で元に戻す
     b.classList.toggle('on', !!picked[i]); b.classList.toggle('ng', !!ex[i]); search();
+  });
+  $('hidbtn').addEventListener('click', function () { showHid = !showHid; search(); });
+  $('list').addEventListener('click', function (ev) {   // ×：その行（折り畳んだ記事も含む）を非表示に。↺：戻す
+    var b = ev.target.closest('.hx'); if (!b) return;
+    var li = b.closest('li.ur'), us = li.getAttribute('data-us').split('\n'), on = b.getAttribute('data-hx') === '1', t = Math.floor(Date.now() / 1000);
+    us.forEach(function (u) { if (on) HID[u] = t; else delete HID[u]; });
+    saveHid();
+    if (on && !showHid) { li.remove(); var n = res.filter(function (e) { return !isHid(e); }).length; $('count').textContent = $('count').textContent.replace(/^[\d,]+/, n.toLocaleString()); $('hidbtn').hidden = false; $('hidbtn').textContent = '隠した記事 ' + Object.keys(HID).length + '件を表示'; }
+    else search();
   });
   $('list').addEventListener('click', function (ev) {   // 記事の下の項目・作品名を押すと、その項目だけ／その作品名で検索
     var t = ev.target.closest('.tg'); if (!t) return;
