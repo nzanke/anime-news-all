@@ -16,6 +16,15 @@ open(os.path.join(OUT, '.nojekyll'), 'w').close()
 # 過去の版（archive/ の下をそのまま _site/old/ に置く。更新しない）
 if os.path.isdir(D('archive')): shutil.copytree(D('archive'), os.path.join(OUT, 'old'))
 NEWS = json.load(open(D('data', 'newsall.json'), encoding='utf-8'))
+# 表示の分野：「エンタメ」と「IT」は1つの「エンタメ・IT」にまとめる（依頼者の判断、2026-12-18。振り分け自体は変えず、公開する一覧で合わせる）
+MERGE = {'エンタメ': 'エンタメ・IT', 'IT': 'エンタメ・IT'}
+for e in NEWS['items']:
+    e['g'] = list(dict.fromkeys(MERGE.get(g, g) for g in e['g']))
+_gs = []
+for x in NEWS['groups']:
+    x = [MERGE.get(x[0], x[0]), list(dict.fromkeys(MERGE.get(i, i) for i in x[1]))] + x[2:]
+    if x[0] not in [y[0] for y in _gs]: _gs.append(x)
+NEWS['groups'] = _gs
 nj = json.dumps(NEWS, ensure_ascii=False, separators=(',', ':'))
 open(os.path.join(OUT, 'newsall.json'), 'w', encoding='utf-8').write(nj)
 V = lambda b: hashlib.sha1(b).hexdigest()[:8]
@@ -27,7 +36,7 @@ FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="
          '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&display=swap&text=%21%22%23%24%25%26%27%28%29%2A%2B%2C-.%2F0123456789%3A%3B%3C%3D%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7B%7C%7D~">'
          # 見出し以外の文字は Zen Kaku Gothic New（RSSリーダー nzanke/rss-reader と同じ仕様、2026-12）
          '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">')
-HUE = {'エンタメ': 330, '訃報・人事': 270, '社会': 200, '経済': 150, 'IT': 230, '国際': 180, '中国・韓国': 10, '政治': 300, '地方・地域': 120, 'サイエンス': 250, 'スポーツ': 40, 'その他': 70}
+HUE = {'エンタメ・IT': 330, 'エンタメ': 330, '訃報・人事': 270, '社会': 200, '経済': 150, 'IT': 230, '国際': 180, '中国・韓国': 10, '政治': 300, '地方・地域': 120, 'サイエンス': 250, 'スポーツ': 40, 'その他': 70}
 GROUPS = NEWS['groups']
 items_txt = '' if True else ''.join(f'<p><b>{esc(x[0])}</b>：{"、".join(esc(i) for i in x[1])}{"（小カテゴリを選ぶと記事が出ます）" if len(x) > 2 else ""}</p>' for x in GROUPS)
 ABOUT = f'''<details class="about"><summary><span class="qi">?</span>このサイトについて</summary><div class="aboutbox"><p class="abh">このサイトについて</p>

@@ -22,11 +22,13 @@
   function row(e) {   // 一記事一行：日付・ファビコン・見出し（はみ出しは…）・作品名・伝えた記事の数
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(e.d || '');
     var dd = m ? +m[2] + '/' + +m[3] + '<small>' + WD[new Date(+m[1], +m[2] - 1, +m[3]).getDay()] + '</small>' : '<span class="dq">—</span>';
-    var more = e.o ? '<ul class="olist" hidden>' + e.o.map(function (o) { return '<li>' + fav(o[1], o[0]) + '<a href="' + esc(o[1]) + '" target="_blank" rel="noopener" title="' + esc(o[0]) + '">' + esc(o[2]) + '</a></li>'; }).join('') + '</ul>' : '';
+    var os = (e.o || []).concat([].concat.apply([], (e._f || []).map(function (f) { return [[f.s, f.u, f.t]].concat(f.o || []); })));
+    var cnt = e._c || e.c;
+    var more = os.length ? '<ul class="olist" hidden>' + os.map(function (o) { return '<li>' + fav(o[1], o[0]) + '<a href="' + esc(o[1]) + '" target="_blank" rel="noopener" title="' + esc(o[0]) + '">' + esc(o[2]) + '</a></li>'; }).join('') + '</ul>' : '';
     return '<li class="ur"><span class="ud">' + dd + '</span>' + fav(e.u, e.s) +
       '<span class="sb"><span class="ln"><a class="un" href="' + esc(e.u) + '" target="_blank" rel="noopener" title="' + esc(e.t + '（' + e.s + '）') + '">' + esc(e.t) + '</a>' +
       '<span class="meta">' + e.g.map(function (i) { return '<span class="tg ti" data-i="' + esc(i) + '" title="この分野に絞り込む">' + esc(i) + '</span>'; }).join('') + (e.n ? '<span class="tg tw" data-n="' + esc(e.n) + '" title="この作品名で検索">' + esc(e.n) + '</span>' : '') +
-      (e.c ? '<button type="button" class="cn' + (e.c >= 4 ? ' hot' : '') + '" aria-expanded="false" title="伝えた記事の数（押すと見出しを全部広げる）">' + e.c + '件</button>' : '') + '</span></span>' +
+      (cnt ? '<button type="button" class="cn' + (cnt >= 4 ? ' hot' : '') + '" aria-expanded="false" title="同じ話題・同じ日の同じ作品の記事の数（押すと見出しを全部広げる）">' + cnt + '件</button>' : '') + '</span></span>' +
       more + '</span></li>';
   }
   document.addEventListener('click', function (ev) {   // 青い件数を押すと、同じ話題の見出しを広げる・たたむ
@@ -77,8 +79,9 @@
     });
     var ps = Object.keys(picked);
     res = (grp && SUB[grp] && !ps.length) ? [] : ps.length ? inG.filter(function (e) { return ps.some(function (i) { return e.g.indexOf(i) >= 0; }); }) : inG;
+    res = fold(res);
     if ($('old').checked) res = res.slice().reverse();
-    if ($('big').checked) res = res.slice().sort(function (a, b) { return (b.c || 1) - (a.c || 1); });
+    if ($('big').checked) res = res.slice().sort(function (a, b) { return (b._c || b.c || 1) - (a._c || a.c || 1); });
     $('count').textContent = (grp && SUB[grp] && !ps.length) ? '小カテゴリを選ぶと記事が出ます' : res.length.toLocaleString() + ' 件 / 全 ' + (all.length - nq).toLocaleString() + ' 件' + (QZ ? '（隔離した記事を表示中）' : '');
     render(false);
     var qs = [];
@@ -90,6 +93,18 @@
     if (QZ) qs.push('z=1');
     siteui();
     try { history.replaceState(null, '', qs.length ? '?' + qs.join('&') : location.pathname); } catch (x) {}
+  }
+  // 同じ日で作品名（見出しから読み取ったキーワード）が同じ記事は1行に折り畳む（先に出てくる記事を代表に、ほかは「n件」で広げる）
+  function fold(list) {
+    var first = {}, out = [];
+    list.forEach(function (e) {
+      var k = e.n ? (e.d || '').slice(0, 10) + '|' + norm(e.n) : '';
+      if (k && first[k]) { var r = first[k]; r._f.push(e); r._c += (e.c || 1); return; }
+      if (k) { var r2 = Object.assign({}, e, { _f: [], _c: e.c || 1 }); first[k] = r2; out.push(r2); return; }
+      out.push(e);
+    });
+    out.forEach(function (e) { if (e._f && !e._f.length) { delete e._f; delete e._c; } });
+    return out;
   }
   function setGroup(g) {
     grp = g; picked = {};
