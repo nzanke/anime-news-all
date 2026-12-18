@@ -24,7 +24,9 @@ CSS_V, NJS_V, NEWS_V = V(open(D('static', 'style.css'), 'rb').read()), V(open(D(
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
          '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">'
          # 半角の数字・英字・記号だけ BIZ UDゴシック（text= でその文字だけの字体にし、日本語は BIZ UDPゴシック に落ちる）
-         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&display=swap&text=%21%22%23%24%25%26%27%28%29%2A%2B%2C-.%2F0123456789%3A%3B%3C%3D%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7B%7C%7D~">')
+         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&display=swap&text=%21%22%23%24%25%26%27%28%29%2A%2B%2C-.%2F0123456789%3A%3B%3C%3D%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7B%7C%7D~">'
+         # 見出し以外の文字は Zen Kaku Gothic New（RSSリーダー nzanke/rss-reader と同じ仕様、2026-12）
+         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">')
 HUE = {'エンタメ': 330, '訃報・人事': 270, '社会': 200, '経済': 150, 'IT': 230, '国際': 180, '中国・韓国': 10, '政治': 300, '地方・地域': 120, 'サイエンス': 250, 'スポーツ': 40, 'その他': 70}
 GROUPS = NEWS['groups']
 items_txt = '' if True else ''.join(f'<p><b>{esc(x[0])}</b>：{"、".join(esc(i) for i in x[1])}{"（小カテゴリを選ぶと記事が出ます）" if len(x) > 2 else ""}</p>' for x in GROUPS)
@@ -44,14 +46,13 @@ SITES = [[g, [[s, _sc[s]] for s in nsites if genre(s) == g]] for g in GORDER]
 SITES = [x for x in SITES if x[1]]   # サイトを選ぶパネル：ジャンルごとのサイトと記事数
 btns = ''.join(f'<button type="button" data-g="{esc(g)}" style="--h:{h}"{" class=on" if not g else ""}>{esc(t)}<span class="n"></span></button>'
                for g, t, h in [('', 'すべて', 250)] + [(x[0], x[0], HUE.get(x[0], 70)) for x in GROUPS])
-body = f'''<div class="seg" id="seg">{btns}</div>
-<div id="sub" hidden></div>
+body = f'''<div id="sub" hidden></div>
 <div id="exrow" hidden></div>
 <div class="sbar"><input type="search" id="q" placeholder="作品名・題名で検索">
-<button type="button" id="sitebtn" class="sitebtn" aria-expanded="false"><span>サイト</span><b id="sitelbl">すべて</b><i>▾</i></button></div>
+<button type="button" id="sitebtn" class="sitebtn" aria-expanded="false"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M1.5 3h13M4 8h8M6.5 13h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg><span>絞り込み</span><b id="sitelbl"></b></button></div>
 <div id="sitepanel" class="sitepanel" hidden></div>
 <div id="siterow" class="siterow" hidden></div>
-<div class="opts"><label><input type="checkbox" id="old"> 古い順</label><label><input type="checkbox" id="big"> 伝えた記事の多い順</label><label class="qzl" title="質の低い情報を出すサイトの記事。ふだんの一覧には混ぜない"><input type="checkbox" id="qz"> 隔離した記事だけ見る（<span id="qzn">0</span>件）</label></div>
+<div class="opts" hidden><label><input type="checkbox" id="old"> 古い順</label><label><input type="checkbox" id="big"> 伝えた記事の多い順</label><label class="qzl" title="質の低い情報を出すサイトの記事。ふだんの一覧には混ぜない"><input type="checkbox" id="qz"> 隔離した記事だけ見る（<span id="qzn">0</span>件）</label></div>
 <div class="cbar"><p class="count" id="count"></p>{ABOUT}</div>
 <ul class="ulist" id="list"></ul>
 <button class="more" id="more" hidden>さらに表示</button>'''
@@ -61,7 +62,7 @@ doc = f'''<!DOCTYPE html>
 <title>{esc(SITE)}</title><meta name="description" content="アニメのニュースを毎日集め、制作決定・キャスト・主題歌・イベント・グッズ・興行収入・受賞・インタビューなどの項目で絞り込める一覧">
 {FONTS}<link rel="stylesheet" href="style.css?v={CSS_V}"></head>
 <body><div class="wrap">
-<h1 class="sitename"><a href="index.html">{esc(SITE)}</a></h1>
+<header class="head"><h1 class="sitename"><a href="index.html">{esc(SITE)}</a></h1><nav class="seg" id="seg">{btns}</nav></header>
 <main>
 {body}
 </main>

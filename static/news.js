@@ -16,17 +16,18 @@
   function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function norm(s) { return String(s || '').normalize('NFKC').toLowerCase().replace(/[\s・!！?？:：~〜～\-－「」『』【】]/g, ''); }
   function hue(i) { return HUE[GI[i]] || 70; }
-  function row(e) {
-    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(e.d || ''), i0 = e.g[0];
-    var dd = m ? +m[3] + '<small>' + WD[new Date(+m[1], +m[2] - 1, +m[3]).getDay()] + '</small>' : '<span class="dq">—</span>';
-    var tags = e.g.map(function (i) { return '<span class="tg ti" data-i="' + esc(i) + '">' + esc(i) + '</span>'; }).join('') +
-      (e.n ? '<span class="tg tw" data-n="' + esc(e.n) + '">' + esc(e.n) + '</span>' : '') +
-      '';
-    var more = e.o ? '<ul class="olist" hidden>' + e.o.map(function (o) { return '<li><a href="' + esc(o[1]) + '" target="_blank" rel="noopener">' + esc(o[2]) + '</a><span class="os">' + esc(o[0]) + '</span></li>'; }).join('') + '</ul>' : '';
-    return '<li class="ur sr"><span class="ud">' + dd + '</span>' +
-      '<span class="ic" style="--h:' + hue(i0) + '" title="' + esc(i0) + '">' + esc(AB[i0] || '他') + '</span>' +
-      '<span class="sb"><a class="un" href="' + esc(e.u) + '" target="_blank" rel="noopener">' + esc(e.t) + '</a>' +
-      more + '</span><span class="st">' + esc(e.s) + (e.c ? '<button type="button" class="cn" aria-expanded="false" title="伝えた記事の数（押すと見出しを全部広げる）">' + e.c + '</button>' : '') + '</span></li>';
+  // 媒体はファビコンで示す（RSSリーダーと同じ仕様。媒体名はファビコンに重ねると出る）
+  function host(u) { try { return new URL(u).hostname; } catch (x) { return ''; } }
+  function fav(u, s) { var h = host(u); return '<img class="fav" src="https://www.google.com/s2/favicons?domain=' + encodeURIComponent(h) + '&sz=32" alt="" width="14" height="14" loading="lazy" title="' + esc(s || h) + '">'; }
+  function row(e) {   // 一記事一行：日付・ファビコン・見出し（はみ出しは…）・作品名・伝えた記事の数
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(e.d || '');
+    var dd = m ? +m[2] + '/' + +m[3] + '<small>' + WD[new Date(+m[1], +m[2] - 1, +m[3]).getDay()] + '</small>' : '<span class="dq">—</span>';
+    var more = e.o ? '<ul class="olist" hidden>' + e.o.map(function (o) { return '<li>' + fav(o[1], o[0]) + '<a href="' + esc(o[1]) + '" target="_blank" rel="noopener" title="' + esc(o[0]) + '">' + esc(o[2]) + '</a></li>'; }).join('') + '</ul>' : '';
+    return '<li class="ur"><span class="ud">' + dd + '</span>' + fav(e.u, e.s) +
+      '<span class="sb"><span class="ln"><a class="un" href="' + esc(e.u) + '" target="_blank" rel="noopener" title="' + esc(e.t + '（' + e.s + '）') + '">' + esc(e.t) + '</a>' +
+      '<span class="meta">' + e.g.map(function (i) { return '<span class="tg ti" data-i="' + esc(i) + '" title="この分野に絞り込む">' + esc(i) + '</span>'; }).join('') + (e.n ? '<span class="tg tw" data-n="' + esc(e.n) + '" title="この作品名で検索">' + esc(e.n) + '</span>' : '') +
+      (e.c ? '<button type="button" class="cn' + (e.c >= 4 ? ' hot' : '') + '" aria-expanded="false" title="伝えた記事の数（押すと見出しを全部広げる）">' + e.c + '件</button>' : '') + '</span></span>' +
+      more + '</span></li>';
   }
   document.addEventListener('click', function (ev) {   // 青い件数を押すと、同じ話題の見出しを広げる・たたむ
     var b = ev.target.closest && ev.target.closest('button.cn'); if (!b) return;
@@ -133,12 +134,20 @@
     delete ex[b.getAttribute('data-i')]; subs(); search();
   });
   // ---- サイトを選ぶパネル（ジャンルごと。複数選べる）
+  // 絞り込みのボタンは1つ：並び順・隔離・サイトをパネルで選ぶ。選んでいる条件は検索欄の下に札で出す
+  function sortv() { return $('big').checked ? 'big' : $('old').checked ? 'old' : 'new'; }
+  var SORTN = { 'new': '新しい順', old: '古い順', big: '伝えた記事の多い順' };
   function siteui() {
-    var ss = Object.keys(SEL);
-    $('sitelbl').textContent = ss.length ? (ss.length === 1 ? ss[0] : ss.length + 'サイト') : 'すべて';
-    $('sitebtn').classList.toggle('on', ss.length > 0);
-    $('siterow').hidden = !ss.length;
-    $('siterow').innerHTML = ss.map(function (s) { return '<button type="button" data-s="' + esc(s) + '">' + esc(s) + ' ×</button>'; }).join('') + (ss.length ? '<button type="button" class="clr" data-clr="1">すべて外す</button>' : '');
+    var ss = Object.keys(SEL), sv = sortv(), qz = $('qz').checked;
+    var n = ss.length + (sv !== 'new' ? 1 : 0) + (qz ? 1 : 0);
+    $('sitelbl').textContent = n ? n : '';
+    $('sitebtn').classList.toggle('on', n > 0);
+    $('siterow').hidden = !n;
+    $('siterow').innerHTML = (sv !== 'new' ? '<button type="button" data-sort="new">' + SORTN[sv] + ' ×</button>' : '') + (qz ? '<button type="button" data-qz="0">隔離した記事 ×</button>' : '') +
+      ss.map(function (s) { return '<button type="button" data-s="' + esc(s) + '">' + esc(s) + ' ×</button>'; }).join('') + (n ? '<button type="button" class="clr" data-clr="1">すべて外す</button>' : '');
+    [].forEach.call(document.querySelectorAll('#sitepanel [data-sort]'), function (b) { b.classList.toggle('on', b.getAttribute('data-sort') === sv); });
+    [].forEach.call(document.querySelectorAll('#sitepanel [data-qz]'), function (b) { b.classList.toggle('on', qz); b.setAttribute('aria-pressed', qz); });
+    [].forEach.call(document.querySelectorAll('#sitepanel .qzn'), function (b) { b.textContent = $('qzn').textContent; });
     [].forEach.call(document.querySelectorAll('#sitepanel [data-s]'), function (b) { b.classList.toggle('on', !!SEL[b.getAttribute('data-s')]); });
     [].forEach.call(document.querySelectorAll('#sitepanel [data-g]'), function (b) {
       var g = (window.SITES || []).filter(function (x) { return x[0] === b.getAttribute('data-g'); })[0];
@@ -146,7 +155,9 @@
     });
   }
   function sitepanel() {
-    $('sitepanel').innerHTML = (window.SITES || []).map(function (g) {
+    $('sitepanel').innerHTML = '<div class="ph"><b>並び順</b><div class="segc">' + ['new', 'old', 'big'].map(function (k) { return '<button type="button" data-sort="' + k + '">' + SORTN[k] + '</button>'; }).join('') + '</div></div>' +
+      '<div class="ph"><b>隔離した記事</b><button type="button" class="tgl" data-qz="1" aria-pressed="false" title="質の低い情報を出すサイトの記事。ふだんの一覧には混ぜない"><i></i>隔離した記事だけ見る（<span class="qzn">0</span>件）</button></div>' +
+      '<div class="ph"><b>サイト</b><span class="sub">複数選べます</span></div>' + (window.SITES || []).map(function (g) {
       return '<section><h3><span>' + esc(g[0]) + '</span><button type="button" class="all" data-g="' + esc(g[0]) + '">まとめて選ぶ</button></h3><div class="chips">' +
         g[1].map(function (x) { return '<button type="button" data-s="' + esc(x[0]) + '">' + esc(x[0]) + '<span class="n">' + x[1] + '</span></button>'; }).join('') + '</div></section>';
     }).join('') + '<div class="foot"><button type="button" class="clr" data-clr="1">すべて外す</button><button type="button" class="done" data-done="1">閉じる</button></div>';
@@ -156,7 +167,9 @@
   function siteclick(ev) {
     var b = ev.target.closest('button'); if (!b) return;
     if (b.getAttribute('data-done')) { openpanel(false); return; }
-    if (b.getAttribute('data-clr')) SEL = {};
+    if (b.getAttribute('data-sort')) { var k = b.getAttribute('data-sort'); $('old').checked = k === 'old'; $('big').checked = k === 'big'; search(); return; }
+    if (b.getAttribute('data-qz')) { $('qz').checked = b.closest('#siterow') ? false : !$('qz').checked; search(); return; }
+    if (b.getAttribute('data-clr')) { SEL = {}; $('old').checked = $('big').checked = $('qz').checked = false; }
     else if (b.getAttribute('data-g')) {
       var g = (window.SITES || []).filter(function (x) { return x[0] === b.getAttribute('data-g'); })[0], on = g[1].every(function (x) { return SEL[x[0]]; });
       g[1].forEach(function (x) { if (on) delete SEL[x[0]]; else SEL[x[0]] = 1; });
