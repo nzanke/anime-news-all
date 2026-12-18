@@ -40,12 +40,16 @@
   var lastG = '';
   function ymd(t) { return t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2); }
   var NEWD = (function () { var t = new Date(), y = new Date(t.getTime() - 864e5); return [ymd(t), ymd(y)]; })();   // 今日と昨日は「新着ニュース」として、月とは別の見出しに
-  function mon(e) { if (NEWD.indexOf((e.d || '').slice(0, 10)) >= 0) return '新着ニュース（今日・昨日）'; var m = /^(\d{4})-(\d{2})/.exec(e.d || ''); return m ? m[1] + '年' + (+m[2]) + '月' : '日付なし'; }
+  function mon(e) { var m = /^(\d{4})-(\d{2})/.exec(e.d || ''); return m ? m[1] + '年' + (+m[2]) + '月' : '日付なし'; }
   function render(more) {
     if (!more) { $('list').innerHTML = ''; shown = 0; lastG = ''; }
     var big = $('big').checked;
     var h = '';
-    res.slice(shown, shown + PAGE).forEach(function (e) { var g = big ? ((e.c || 1) + ' 件が伝えた話題') : mon(e); if (g !== lastG) { h += '<li class="ug">' + esc(g) + '</li>'; lastG = g; } h += row(e); });
+    res.slice(shown, shown + PAGE).forEach(function (e) {
+      var g = big ? ((e._c || e.c || 1) + ' 件が伝えた話題') : mon(e);
+      if (g !== lastG) { if (big || lastG) h += '<li class="ug">' + esc(g) + '</li>'; lastG = g; }   // 日付順では先頭の月の見出しは出さない（月が変わったところから出す）
+      h += row(e);
+    });
     $('list').insertAdjacentHTML('beforeend', h);
     shown = Math.min(shown + PAGE, res.length);
     $('more').hidden = shown >= res.length;
