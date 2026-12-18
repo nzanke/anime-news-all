@@ -27,7 +27,7 @@
     var more = os.length ? '<ul class="olist" hidden>' + os.map(function (o) { return '<li>' + fav(o[1], o[0]) + '<a href="' + esc(o[1]) + '" target="_blank" rel="noopener" title="' + esc(o[0]) + '">' + esc(o[2]) + '</a></li>'; }).join('') + '</ul>' : '';
     return '<li class="ur"><span class="ud">' + dd + '</span>' + fav(e.u, e.s) +
       '<span class="sb"><span class="ln"><a class="un" href="' + esc(e.u) + '" target="_blank" rel="noopener" title="' + esc(e.t + '（' + e.s + '）') + '">' + esc(e.t) + '</a>' +
-      '<span class="meta">' + e.g.filter(function (i) { return GI[i] !== grp; }) /* 選んでいる分野の札は出さない */ .map(function (i) { return '<span class="tg ti" data-i="' + esc(i) + '" title="この分野に絞り込む">' + esc(i) + '</span>'; }).join('') +    // 作品名（キーワード）は表示しない（折り畳みと検索には使う。2026-12-18）
+      '<span class="meta">' +   // 一覧に分野の札は出さない（2026-12-18）    // 作品名（キーワード）は表示しない（折り畳みと検索には使う。2026-12-18）
 
       (cnt ? '<button type="button" class="cn' + (cnt >= 4 ? ' hot' : '') + '" aria-expanded="false" title="同じ話題・同じ日の同じ作品の記事の数（押すと見出しを全部広げる）">' + cnt + '件</button>' : '') + '</span></span>' +
       more + '</span></li>';
