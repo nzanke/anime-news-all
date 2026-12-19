@@ -113,6 +113,9 @@ footer.site{margin-top:20px;font-size:11px;color:var(--muted);border-top:1px sol
   .ur{gap:6px}
   .ud{flex-basis:30px;font-size:10px}
   .ud small,.ti{display:none}
+  /* スマホは見出しを2行まで（3行目から…） */
+  .un{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:17px}
+  .ln{align-items:flex-start}
   .tw{max-width:7em}
 }
 .hx{border:0;background:none;cursor:pointer;color:var(--muted);font-size:12px;padding:0 3px;line-height:15px;opacity:.45}
